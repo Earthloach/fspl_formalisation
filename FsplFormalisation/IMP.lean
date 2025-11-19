@@ -63,8 +63,8 @@ namespace Aexp
     | minus a₀ a₁ => eval a₀ st - eval a₁ st
     | mult a₀ a₁ => eval a₀ st * eval a₁ st
 
-  axiom a₀_equiv_a₁ (a₀ a₁ : Aexp) :
-  ∀ n : Number, ∀ σ : State, eval a₀ σ = n ↔ eval a₁ σ = n
+  def a₀_equiv_a₁ (a₀ a₁ : Aexp) : Prop :=
+  ∀ n σ, eval a₀ σ = n ↔ eval a₁ σ = n
 end Aexp
 
 -- Evaluation rules of Bexp
@@ -79,41 +79,44 @@ namespace Bexp
     | and b₀ b₁ => (eval b₀ st) && (eval b₁ st)
     | or b₀ b₁ => (eval b₀ st) || (eval b₁ st)
 
-  axiom b₀_equiv_b₁ (b₀ b₁ : Bexp) :
-  ∀ t : Bool, ∀ σ : State, eval b₀ σ = t ↔ eval a₁ σ = t
+  def b₀_equiv_b₁ (b₀ b₁ : Bexp) : Prop :=
+  ∀ t σ, eval b₀ σ = t ↔ eval b₁ σ = t
 end Bexp
 
 -- Execution rules of Com
 namespace Com
-  partial def exec (c : Com) (st : State) : State :=
-  match c with
-  | skip => st
-  | assign l a =>
-    let m := Aexp.eval a st
-    fun l => m
-  | seq c₀ c₁ =>
-    let st'' := exec c₀ st
-    let st' := exec c₁ st''
-    st'
-  | ite b c₀ c₁ =>
-    match Bexp.eval b st with
-    | true => exec c₀ st
-    | false => exec c₁ st
-  | .while b c =>
-    match Bexp.eval b st with
-    | true =>
-      let st'' := exec c st
-      let st' := exec (.while b c) st''
-      st'
-    | false => st
+  def update (st : State) (l : Loc) (n : Number) : State :=
+    fun l' => if l' = l then n else st l'
 
-axiom c₀_equiv_c₁ (c₀ c₁ : Com) :
-  ∀ σ : State, ∀ σ' : State, exec c₀ σ = σ' ↔ exec c₁ σ = σ'
-
-theorem simple_proof_2_5 (b : Bexp) (c : Com) :
-  let w := (WHILE b DO c END)
-  let c_if := (IF b THEN c ;; w ELSE skip END)
-  ∀ σ : State, ∀ σ' : State, exec w σ = σ' ↔ exec c_if σ = σ' := sorry
+  inductive Exec : Com → State → State → Prop where
+  | skip (σ : State) :
+      Exec Com.skip σ σ
+  | assign (l : Loc) (a : Aexp) (σ : State) :
+      Exec (Com.assign l a) σ (update σ l (Aexp.eval a σ))
+  | seq (c₀ c₁ : Com) (σ σ' σ'' : State) :
+      Exec c₀ σ σ' →
+      Exec c₁ σ' σ'' →
+      Exec (Com.seq c₀ c₁) σ σ''
+  | ite_true (b : Bexp) (c₀ c₁ : Com) (σ σ' : State) :
+      Bexp.eval b σ = true →
+      Exec c₀ σ σ' →
+      Exec (Com.ite b c₀ c₁) σ σ'
+  | ite_false (b : Bexp) (c₀ c₁ : Com) (σ σ' : State) :
+      Bexp.eval b σ = false →
+      Exec c₁ σ σ' →
+      Exec (Com.ite b c₀ c₁) σ σ'
+  | while_false (b : Bexp) (c : Com) (σ : State) :
+      Bexp.eval b σ = false →
+      Exec (Com.while b c) σ σ
+  | while_true (b : Bexp) (c : Com) (σ σ' σ'' : State) :
+      Bexp.eval b σ = true →
+      Exec c σ σ' →
+      Exec (Com.while b c) σ' σ'' →
+      Exec (Com.while b c) σ σ''
+  theorem simple_proof_2_5 (b : Bexp) (c : Com) :
+    let w := WHILE b DO c END
+    let c_if := IF b THEN c ;; w ELSE skip END
+    ∀ σ σ', Exec w σ σ' ↔ Exec c_if σ σ' := sorry
 end Com
 
 end IMP
