@@ -50,8 +50,8 @@ infix:50 " ≤ " => Bexp.le
 -- Com operations
 notation:60 l " ::= " a => Com.assign l a
 infixr:10 " ;; " => Com.seq
-notation:5 "if" b "then" c₀ "else" c₁ "end" => Com.ite b c₀ c₁
-notation:5 "while" b "do" c "end" => Com.while b c
+notation:5 "IF" b "THEN" c₀ "ELSE" c₁ "END" => Com.ite b c₀ c₁
+notation:5 "WHILE" b "DO" c "END" => Com.while b c
 
 -- Evaluation rules of Aexp
 namespace Aexp
@@ -85,7 +85,7 @@ end Bexp
 
 -- Execution rules of Com
 namespace Com
-  def exec (c : Com) (st : State) : State :=
+  partial def exec (c : Com) (st : State) : State :=
   match c with
   | skip => st
   | assign l a =>
@@ -103,12 +103,17 @@ namespace Com
     match Bexp.eval b st with
     | true =>
       let st'' := exec c st
-      let st' := exec c st''
+      let st' := exec (.while b c) st''
       st'
     | false => st
 
 axiom c₀_equiv_c₁ (c₀ c₁ : Com) :
   ∀ σ : State, ∀ σ' : State, exec c₀ σ = σ' ↔ exec c₁ σ = σ'
+
+theorem simple_proof_2_5 (b : Bexp) (c : Com) :
+  let w := (WHILE b DO c END)
+  let c_if := (IF b THEN c ;; w ELSE skip END)
+  ∀ σ : State, ∀ σ' : State, exec w σ = σ' ↔ exec c_if σ = σ' := sorry
 end Com
 
 end IMP
