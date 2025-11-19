@@ -1,0 +1,10 @@
+name = "fspl_formalisation"
+version = "0.1.0"
+defaultTargets = ["fspl_formalisation"]
+
+[[lean_lib]]
+name = "FsplFormalisation"
+
+[[lean_exe]]
+name = "fspl_formalisation"
+root = "Main"
