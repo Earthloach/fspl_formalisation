@@ -89,34 +89,42 @@ namespace Com
     fun l' => if l' = l then n else st l'
 
   inductive Exec : Com → State → State → Prop where
-  | skip (σ : State) :
+  | skip {σ : State} :
       Exec Com.skip σ σ
-  | assign (l : Loc) (a : Aexp) (σ : State) :
+  | assign {l : Loc} {a : Aexp} {σ : State} :
       Exec (Com.assign l a) σ (update σ l (Aexp.eval a σ))
-  | seq (c₀ c₁ : Com) (σ σ' σ'' : State) :
+  | seq {c₀ c₁ : Com} {σ σ' σ'' : State} :
       Exec c₀ σ σ' →
       Exec c₁ σ' σ'' →
       Exec (Com.seq c₀ c₁) σ σ''
-  | ite_true (b : Bexp) (c₀ c₁ : Com) (σ σ' : State) :
+  | ite_true {b : Bexp} {c₀ c₁ : Com} {σ σ' : State} :
       Bexp.eval b σ = true →
       Exec c₀ σ σ' →
       Exec (Com.ite b c₀ c₁) σ σ'
-  | ite_false (b : Bexp) (c₀ c₁ : Com) (σ σ' : State) :
+  | ite_false {b : Bexp} {c₀ c₁ : Com} {σ σ' : State} :
       Bexp.eval b σ = false →
       Exec c₁ σ σ' →
       Exec (Com.ite b c₀ c₁) σ σ'
-  | while_false (b : Bexp) (c : Com) (σ : State) :
+  | while_false {b : Bexp} {c : Com} {σ : State} :
       Bexp.eval b σ = false →
       Exec (Com.while b c) σ σ
-  | while_true (b : Bexp) (c : Com) (σ σ' σ'' : State) :
+  | while_true {b : Bexp} {c : Com} {σ σ' σ'' : State} :
       Bexp.eval b σ = true →
       Exec c σ σ' →
       Exec (Com.while b c) σ' σ'' →
       Exec (Com.while b c) σ σ''
-  theorem simple_proof_2_5 (b : Bexp) (c : Com) :
-    let w := WHILE b DO c END
-    let c_if := IF b THEN c ;; w ELSE skip END
-    ∀ σ σ', Exec w σ σ' ↔ Exec c_if σ σ' := sorry
+
+-- Simple term proof 2.5 from chapter 2
+theorem simple_proof_2_5 (b : Bexp) (c : Com) (σ σ' : State) :
+  Exec (WHILE b DO c END) σ σ' ↔
+  Exec (IF b THEN c ;; (WHILE b DO c END) ELSE skip END) σ σ' :=
+  ⟨fun h => match h with
+    | .while_false hb => Exec.ite_false hb Exec.skip
+    | .while_true hb hc hw => Exec.ite_true hb (Exec.seq hc hw),
+   fun h => match h with
+    | .ite_false hb .skip => Exec.while_false hb
+    | .ite_true hb (.seq hc hw) => Exec.while_true hb hc hw⟩
+
 end Com
 
 end IMP
