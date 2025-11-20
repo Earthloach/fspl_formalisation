@@ -53,7 +53,7 @@ infixr:10 " ;; " => Com.seq
 notation:5 "IF" b "THEN" c₀ "ELSE" c₁ "END" => Com.ite b c₀ c₁
 notation:5 "WHILE" b "DO" c "END" => Com.while b c
 
--- Evaluation rules of Aexp
+-- Evaluation of Aexp
 namespace Aexp
   def eval (e : Aexp) (st : State) : Number :=
     match e with
@@ -63,11 +63,11 @@ namespace Aexp
     | minus a₀ a₁ => eval a₀ st - eval a₁ st
     | mult a₀ a₁ => eval a₀ st * eval a₁ st
 
-  def a₀_equiv_a₁ (a₀ a₁ : Aexp) : Prop :=
+  def equiv (a₀ a₁ : Aexp) : Prop :=
   ∀ n σ, eval a₀ σ = n ↔ eval a₁ σ = n
 end Aexp
 
--- Evaluation rules of Bexp
+-- Evaluation of Bexp
 namespace Bexp
   def eval (e : Bexp) (st : State) : Bool :=
     match e with
@@ -79,15 +79,15 @@ namespace Bexp
     | and b₀ b₁ => (eval b₀ st) && (eval b₁ st)
     | or b₀ b₁ => (eval b₀ st) || (eval b₁ st)
 
-  def b₀_equiv_b₁ (b₀ b₁ : Bexp) : Prop :=
+  def equiv (b₀ b₁ : Bexp) : Prop :=
   ∀ t σ, eval b₀ σ = t ↔ eval b₁ σ = t
 end Bexp
 
--- Execution rules of Com
 namespace Com
   def update (st : State) (l : Loc) (n : Number) : State :=
     fun l' => if l' = l then n else st l'
 
+  -- Execution rules of Com (Big step semantics)
   inductive Exec : Com → State → State → Prop where
   | skip {σ : State} :
       Exec Com.skip σ σ
@@ -113,6 +113,9 @@ namespace Com
       Exec c σ σ' →
       Exec (Com.while b c) σ' σ'' →
       Exec (Com.while b c) σ σ''
+
+def equiv (c₀ c₁ : Com) : Prop :=
+  ∀ σ σ', Exec c₀ σ σ' ↔ Exec c₁ σ σ'
 
 -- Simple term proof 2.5 from chapter 2
 theorem simple_proof_2_5 (b : Bexp) (c : Com) (σ σ' : State) :
